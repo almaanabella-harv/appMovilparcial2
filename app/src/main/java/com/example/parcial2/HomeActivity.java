@@ -1,6 +1,8 @@
 package com.example.parcial2;
 
 import androidx.appcompat.app.AppCompatActivity;
+
+import android.content.Intent;
 import android.database.Cursor;
 import android.os.Bundle;
 import android.view.View;
@@ -23,7 +25,7 @@ public class HomeActivity extends AppCompatActivity {
     // Declaramos las vistas que vamos a usar
     private TextView tvUsername, tvRecordCount;
     private EditText etRecord;
-    private Button btnSave;
+    private Button btnSave, btnManage;
     private ListView lvRecords;
     private DBHelper dbHelper;
 
@@ -49,6 +51,7 @@ public class HomeActivity extends AppCompatActivity {
         tvRecordCount = findViewById(R.id.tvRecordCount);
         etRecord = findViewById(R.id.etRecord);
         btnSave = findViewById(R.id.btnSave);
+        btnManage = findViewById(R.id.btnManage);
         lvRecords = findViewById(R.id.lvRecords);
 
         // Obtener el nombre de usuario que se envió desde MainActivity
@@ -68,6 +71,14 @@ public class HomeActivity extends AppCompatActivity {
             @Override
             public void onClick(View v) {
                 saveRecord();
+            }
+        });
+
+        // Configurar el botón de gestionar notas
+        btnManage.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                goToManage();
             }
         });
 
@@ -161,6 +172,15 @@ public class HomeActivity extends AppCompatActivity {
         if (count == 0) {
             Toast.makeText(this, "No hay registros guardados aún", Toast.LENGTH_SHORT).show();
         }
+    }
+
+    /**
+     * Navega a la pantalla de gestión de notas (ManageActivity).
+     * Esta es la pantalla OBLIGATORIA del FINAL que permite editar/eliminar/marcar favoritos.
+     */
+    private void goToManage() {
+        Intent intent = new Intent(HomeActivity.this, ManageActivity.class);
+        startActivity(intent);
     }
 
     /**

@@ -18,7 +18,7 @@ public class DBHelper extends SQLiteOpenHelper {
 
     // Versión de la base de datos. Si cambias la estructura de las tablas en el futuro,
     // incrementa este número y el método onUpgrade se ejecutará automáticamente
-    private static final int DATABASE_VERSION = 1;
+    private static final int DATABASE_VERSION = 2; // Incrementamos de 1 a 2 para agregar columna favorito
 
     // ===== TABLA DE USUARIOS =====
     // Esta tabla almacenará los usuarios que pueden hacer login
@@ -33,6 +33,7 @@ public class DBHelper extends SQLiteOpenHelper {
     private static final String COLUMN_RECORD_ID = "id";
     private static final String COLUMN_RECORD_TEXT = "texto";
     private static final String COLUMN_RECORD_DATE = "fecha";
+    private static final String COLUMN_RECORD_FAVORITE = "favorito"; // Nueva columna para marcar favoritos
 
     /**
      * Constructor del DBHelper.
@@ -60,10 +61,12 @@ public class DBHelper extends SQLiteOpenHelper {
 
         // Crear tabla de registros
         // DATETIME('now','localtime') guarda automáticamente la fecha y hora actual
+        // favorito es 0 (false) o 1 (true) por defecto 0
         String createRecordsTable = "CREATE TABLE " + TABLE_RECORDS + " (" +
                 COLUMN_RECORD_ID + " INTEGER PRIMARY KEY AUTOINCREMENT, " +
                 COLUMN_RECORD_TEXT + " TEXT NOT NULL, " +
-                COLUMN_RECORD_DATE + " DATETIME DEFAULT (DATETIME('now','localtime')))";
+                COLUMN_RECORD_DATE + " DATETIME DEFAULT (DATETIME('now','localtime')), " +
+                COLUMN_RECORD_FAVORITE + " INTEGER DEFAULT 0)";
         db.execSQL(createRecordsTable);
 
         // Insertar un usuario por defecto para que puedas hacer login sin crear registro
@@ -213,5 +216,160 @@ public class DBHelper extends SQLiteOpenHelper {
         db.close();
 
         return result > 0;
+    }
+
+    // ========== MÉTODOS NUEVOS PARA EL FINAL ==========
+
+    /**
+     * Registra un nuevo usuario en la base de datos.
+     * Verifica que el usuario no exista antes de crearlo.
+     *
+     * @param username El nombre de usuario
+     * @param email El email del usuario (opcional, puede ser vacío)
+     * @param password La contraseña del usuario
+     * @return true si el usuario se registró exitosamente, false si ya existe o hubo error
+     */
+    public boolean registerUser(String username, String email, String password) {
+        // Primero verificar si el usuario ya existe
+        if (checkUserExists(username)) {
+            return false; // El usuario ya existe
+        }
+
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COLUMN_USERNAME, username);
+        values.put(COLUMN_PASSWORD, password);
+        // Si quisieras agregar email a la tabla de usuarios, aquí lo pondrías
+
+        long result = db.insert(TABLE_USERS, null, values);
+        db.close();
+
+        return result != -1;
+    }
+
+    /**
+     * Verifica si un usuario ya existe en la base de datos.
+     * Útil para evitar duplicados al registrarse.
+     *
+     * @param username El nombre de usuario a verificar
+     * @return true si el usuario existe, false si no
+     */
+    public boolean checkUserExists(String username) {
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        Cursor cursor = db.query(
+                TABLE_USERS,
+                new String[]{COLUMN_USER_ID},
+                COLUMN_USERNAME + "=?",
+                new String[]{username},
+                null, null, null
+        );
+
+        boolean exists = cursor.getCount() > 0;
+        cursor.close();
+        db.close();
+
+        return exists;
+    }
+
+    /**
+     * Actualiza el texto de un registro existente.
+     * Este método se usará en la pantalla de gestión cuando se edite una nota.
+     *
+     * @param recordId El ID del registro a actualizar
+     * @param newText El nuevo texto de la nota
+     * @return true si se actualizó correctamente, false si hubo error
+     */
+    public boolean updateRecord(int recordId, String newText) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COLUMN_RECORD_TEXT, newText);
+
+        int rowsAffected = db.update(
+                TABLE_RECORDS,
+                values,
+                COLUMN_RECORD_ID + "=?",
+                new String[]{String.valueOf(recordId)}
+        );
+
+        db.close();
+        return rowsAffected > 0;
+    }
+
+    /**
+     * Marca o desmarca un registro como favorito.
+     * Alterna el estado: si estaba marcado lo desmarca, si no estaba lo marca.
+     *
+     * @param recordId El ID del registro
+     * @return true si se actualizó correctamente, false si hubo error
+     */
+    public boolean toggleFavorite(int recordId) {
+        SQLiteDatabase db = this.getWritableDatabase();
+
+        // Primero obtener el estado actual del favorito
+        Cursor cursor = db.query(
+                TABLE_RECORDS,
+                new String[]{COLUMN_RECORD_FAVORITE},
+                COLUMN_RECORD_ID + "=?",
+                new String[]{String.valueOf(recordId)},
+                null, null, null
+        );
+
+        boolean success = false;
+        if (cursor.moveToFirst()) {
+            int currentFavorite = cursor.getInt(0);
+            int newFavorite = (currentFavorite == 1) ? 0 : 1; // Alternar: si es 1 → 0, si es 0 → 1
+
+            ContentValues values = new ContentValues();
+            values.put(COLUMN_RECORD_FAVORITE, newFavorite);
+
+            int rowsAffected = db.update(
+                    TABLE_RECORDS,
+                    values,
+                    COLUMN_RECORD_ID + "=?",
+                    new String[]{String.valueOf(recordId)}
+            );
+
+            success = rowsAffected > 0;
+        }
+
+        cursor.close();
+        db.close();
+        return success;
+    }
+
+    /**
+     * Obtiene todos los registros con información de si son favoritos o no.
+     * Devuelve un Cursor con todas las columnas incluyendo la de favorito.
+     *
+     * @return Cursor con todos los registros ordenados por fecha descendente
+     */
+    public Cursor getAllRecordsWithFavorites() {
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        return db.query(
+                TABLE_RECORDS,
+                new String[]{COLUMN_RECORD_ID, COLUMN_RECORD_TEXT, COLUMN_RECORD_DATE, COLUMN_RECORD_FAVORITE},
+                null, null, null, null,
+                COLUMN_RECORD_DATE + " DESC"
+        );
+    }
+
+    /**
+     * Obtiene solo los registros marcados como favoritos.
+     * Útil si quieres mostrar una lista filtrada de favoritos.
+     *
+     * @return Cursor con los registros favoritos ordenados por fecha
+     */
+    public Cursor getFavoriteRecords() {
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        return db.query(
+                TABLE_RECORDS,
+                new String[]{COLUMN_RECORD_ID, COLUMN_RECORD_TEXT, COLUMN_RECORD_DATE, COLUMN_RECORD_FAVORITE},
+                COLUMN_RECORD_FAVORITE + "=1",
+                null, null, null,
+                COLUMN_RECORD_DATE + " DESC"
+        );
     }
 }

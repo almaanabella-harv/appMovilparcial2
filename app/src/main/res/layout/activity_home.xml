@@ -57,17 +57,39 @@ y una lista que muestra todos los registros guardados.
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"/>
 
-    <!-- Botón para guardar el registro en la base de datos -->
-    <Button
-        android:id="@+id/btnSave"
+    <!-- Botones de acción -->
+    <LinearLayout
+        android:id="@+id/llButtons"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:text="Guardar Registro"
-        android:padding="12dp"
+        android:orientation="horizontal"
         android:layout_marginBottom="16dp"
         app:layout_constraintTop_toBottomOf="@id/etRecord"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"/>
+        app:layout_constraintEnd_toEndOf="parent">
+
+        <!-- Botón para guardar el registro -->
+        <Button
+            android:id="@+id/btnSave"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:text="@string/btn_save"
+            android:backgroundTint="@color/accent_blue"
+            android:textColor="@color/white"
+            android:layout_marginEnd="8dp"/>
+
+        <!-- Botón para ir a gestionar notas -->
+        <Button
+            android:id="@+id/btnManage"
+            android:layout_width="0dp"
+            android:layout_height="56dp"
+            android:layout_weight="1"
+            android:text="@string/btn_manage"
+            android:backgroundTint="@color/primary_purple"
+            android:textColor="@color/white"
+            android:layout_marginStart="8dp"/>
+    </LinearLayout>
 
     <!-- Texto que muestra cuántos registros hay guardados -->
     <TextView
@@ -79,7 +101,7 @@ y una lista que muestra todos los registros guardados.
         android:textStyle="bold"
         android:layout_marginTop="16dp"
         android:layout_marginBottom="8dp"
-        app:layout_constraintTop_toBottomOf="@id/btnSave"
+        app:layout_constraintTop_toBottomOf="@id/llButtons"
         app:layout_constraintStart_toStartOf="parent"/>
 
     <!-- ListView que muestra todos los registros guardados -->
